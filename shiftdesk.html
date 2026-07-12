@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shift Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EEF0F4; --surface:#FFFFFF; --surface-2:#F6F7FA;
+    --border:#E1E5EC; --border-strong:#CDD3DE;
+    --ink:#161A22; --ink-soft:#3D4350; --muted:#7B8394;
+    --ok:#16A34A; --ok-soft:#E7F6ED;
+    --warn:#D97706; --warn-soft:#FBF1E3;
+    --idle:#9AA2B1; --idle-soft:#EEF0F4;
+    --radius:16px; --radius-sm:11px;
+    --shadow:0 1px 2px rgba(16,20,32,.04), 0 8px 24px -12px rgba(16,20,32,.18);
+    --accent:#5B5BD6; --accent-strong:#4338CA; --accent-soft:#ECECFB; --accent-ink:#2E2A8F;
+  }
+  [data-shift="am"]{
+    --accent:#E8920C; --accent-strong:#C2740A; --accent-soft:#FCF1DD; --accent-ink:#8A5206;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:'Inter',system-ui,-apple-system,sans-serif;
+    background:var(--bg); color:var(--ink);
+    -webkit-font-smoothing:antialiased; line-height:1.45;
+    padding-bottom:48px;
+  }
+  .mono{font-family:'Space Mono','SF Mono',ui-monospace,monospace}
+  h1,h2,h3,.disp{font-family:'Space Grotesk',system-ui,sans-serif}
+
+  /* ---- Top bar ---- */
+  .topbar{
+    position:sticky; top:0; z-index:30;
+    background:rgba(255,255,255,.86); backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--border);
+  }
+  .topbar-inner{
+    max-width:760px; margin:0 auto; padding:14px 18px;
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  }
+  .brand{display:flex; align-items:center; gap:11px; margin-right:auto}
+  .brand-mark{
+    width:34px; height:34px; border-radius:10px; flex:0 0 auto;
+    background:var(--accent); position:relative; transition:background .35s ease;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);
+  }
+  .brand-mark::before,.brand-mark::after{
+    content:""; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  }
+  .brand-mark::before{width:14px;height:14px;border:2.5px solid #fff;border-radius:50%}
+  .brand-mark::after{width:2.5px;height:8px;background:#fff;border-radius:2px;transform:translate(-50%,-95%);transform-origin:bottom}
+  .brand-name{font-weight:700;font-size:17px;letter-spacing:-.01em}
+  .brand-sub{font-size:11.5px;color:var(--muted);font-weight:500;margin-top:-2px}
+
+  .nav{display:flex; gap:4px; background:var(--surface-2); padding:4px; border-radius:11px; border:1px solid var(--border)}
+  .nav button{
+    font:inherit; font-weight:600; font-size:13.5px; color:var(--muted);
+    border:0; background:transparent; padding:7px 14px; border-radius:8px; cursor:pointer;
+    transition:.15s ease;
+  }
+  .nav button[aria-selected="true"]{background:var(--surface); color:var(--ink); box-shadow:var(--shadow)}
+
+  main{max-width:760px; margin:0 auto; padding:22px 18px}
+  .page{display:none; animation:rise .4s cubic-bezier(.2,.7,.3,1)}
+  .page.active{display:block}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* ---- Shift toggle ---- */
+  .shift-band{
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+    margin-bottom:20px; padding:16px 18px; border-radius:var(--radius);
+    background:linear-gradient(135deg,var(--accent) 0%,var(--accent-strong) 100%);
+    color:#fff; box-shadow:var(--shadow); transition:background .35s ease;
+  }
+  .shift-band h2{font-size:20px;letter-spacing:-.02em;line-height:1.1}
+  .shift-band p{font-size:12.5px;opacity:.85;font-weight:500;margin-top:1px}
+  .seg{margin-left:auto; display:flex; background:rgba(255,255,255,.16); padding:4px; border-radius:12px}
+  .seg button{
+    font:inherit; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:14px;
+    color:rgba(255,255,255,.78); border:0; background:transparent; padding:8px 18px; border-radius:9px; cursor:pointer;
+    transition:.18s ease; letter-spacing:.02em;
+  }
+  .seg button[aria-pressed="true"]{background:#fff; color:var(--accent-strong)}
+
+  /* ---- Cards ---- */
+  .card{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    box-shadow:var(--shadow); margin-bottom:16px; overflow:hidden;
+  }
+  .card-head{display:flex; align-items:center; gap:13px; padding:16px 18px; border-bottom:1px solid var(--border)}
+  .sec-no{
+    font-family:'Space Mono',monospace; font-weight:700; font-size:12px; color:var(--accent);
+    background:var(--accent-soft); width:30px; height:30px; flex:0 0 auto;
+    display:grid; place-items:center; border-radius:9px; transition:.35s ease;
+  }
+  .card-head h3{font-size:16px; letter-spacing:-.01em}
+  .card-head .hint{font-size:12px; color:var(--muted); margin-top:1px; font-weight:500}
+  .card-head .tally{margin-left:auto; text-align:right}
+  .tally .num{font-family:'Space Mono',monospace; font-weight:700; font-size:17px; color:var(--ink)}
+  .tally .lab{font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; font-weight:600}
+  .card-body{padding:14px 18px 18px}
+
+  /* ---- People ---- */
+  .person{
+    display:flex; align-items:center; gap:10px; padding:10px; border:1px solid var(--border);
+    border-radius:var(--radius-sm); margin-bottom:9px; background:var(--surface-2);
+  }
+  .person input.name{
+    flex:1 1 120px; min-width:0; font:inherit; font-weight:500; font-size:14.5px;
+    border:0; background:transparent; color:var(--ink); padding:6px 4px;
+  }
+  .person input.name:focus{outline:none}
+  .person .pname{flex:1 1 auto; font-weight:600; font-size:14.5px; color:var(--ink); padding:6px 4px}
+  .hours{display:flex; align-items:center; gap:2px; background:var(--surface); border:1px solid var(--border-strong); border-radius:9px; padding:2px}
+  .hours button{
+    width:28px; height:28px; border:0; background:transparent; font-size:18px; font-weight:600;
+    color:var(--accent-strong); cursor:pointer; border-radius:7px; line-height:1;
+  }
+  .hours button:hover{background:var(--accent-soft)}
+  .hours input{
+    width:44px; text-align:center; border:0; background:transparent; font-family:'Space Mono',monospace;
+    font-weight:700; font-size:14px; color:var(--ink); padding:0;
+  }
+  .hours input:focus{outline:none}
+  .hours .u{font-size:11px; color:var(--muted); padding-right:6px; font-weight:600}
+  .icon-btn{
+    width:30px; height:30px; flex:0 0 auto; border:0; background:transparent; cursor:pointer;
+    color:var(--muted); border-radius:8px; font-size:17px; display:grid; place-items:center;
+  }
+  .icon-btn:hover{background:#FBE9E9; color:#C0392B}
+  .add-btn{
+    width:100%; font:inherit; font-weight:600; font-size:14px; color:var(--accent-strong);
+    background:var(--accent-soft); border:1px dashed transparent; border-radius:var(--radius-sm);
+    padding:11px; cursor:pointer; transition:.15s ease; margin-top:3px;
+  }
+  .add-btn:hover{filter:brightness(.97)}
+  .empty{color:var(--muted); font-size:13.5px; text-align:center; padding:14px 4px 8px}
+
+  /* ---- Rows (handover / backstock / decard) ---- */
+  .row{display:flex; align-items:center; gap:12px; padding:11px 2px; border-bottom:1px solid var(--border)}
+  .row:last-child{border-bottom:0}
+  .row .label{font-weight:500; font-size:14.5px; flex:1 1 auto}
+  .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto;background:var(--idle)}
+
+  .check{
+    width:26px;height:26px;flex:0 0 auto;border-radius:8px;border:2px solid var(--border-strong);
+    background:var(--surface); cursor:pointer; display:grid; place-items:center; transition:.15s ease;
+  }
+  .check svg{width:15px;height:15px;stroke:#fff;stroke-width:3.4;fill:none;opacity:0;transition:.15s}
+  .check[aria-checked="true"]{background:var(--ok); border-color:var(--ok)}
+  .check[aria-checked="true"] svg{opacity:1}
+
+  .left-field{display:flex;align-items:center;gap:6px}
+  .left-field label{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  .left-field input{
+    width:58px; font-family:'Space Mono',monospace; font-weight:700; font-size:14px; text-align:center;
+    border:1px solid var(--border-strong); border-radius:8px; padding:6px 4px; background:var(--surface); color:var(--ink);
+  }
+  .left-field input:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent)}
+
+  .stepper{display:flex; align-items:center; gap:2px; background:var(--surface-2); border:1px solid var(--border); border-radius:9px; padding:2px}
+  .stepper button{width:30px;height:30px;border:0;background:transparent;font-size:18px;font-weight:600;color:var(--accent-strong);cursor:pointer;border-radius:7px;line-height:1}
+  .stepper button:hover{background:var(--accent-soft)}
+  .stepper .val{width:40px;text-align:center;font-family:'Space Mono',monospace;font-weight:700;font-size:15px}
+
+  /* ---- Pallet tracker (sections 2 & 3) ---- */
+  .trk{padding:13px 2px; border-bottom:1px solid var(--border)}
+  .trk:last-child{border-bottom:0}
+  .trk-top{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+  .trk-top .label{font-weight:600; font-size:14.5px; flex:1 1 auto; display:flex; align-items:center; gap:9px}
+  .trk-done-dot{width:9px;height:9px;border-radius:50%;background:var(--idle);flex:0 0 auto;transition:.2s}
+  .trk.done .trk-done-dot{background:var(--ok)}
+  .set{display:flex;align-items:center;gap:7px}
+  .set .cap{font-size:10.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+  .readout{font-family:'Space Mono',monospace; font-size:12px; color:var(--ink-soft); margin:9px 0 0; font-weight:700}
+  .readout .gone{color:var(--ok)} .readout .rest{color:var(--muted)}
+  .trk-bar{height:5px;border-radius:99px;background:var(--idle-soft);overflow:hidden;margin-top:7px}
+  .trk-bar span{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .35s ease,background .35s ease}
+  .trk.done .trk-bar span{background:var(--ok)}
+  .pips{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
+  .pip{
+    width:34px;height:28px;border:0;background:transparent;padding:0;cursor:pointer;position:relative;
+    color:var(--idle); transition:.12s ease;
+  }
+  .pip svg{position:absolute;inset:0;width:100%;height:100%}
+  .pip .palg{stroke:currentColor;stroke-width:1.5;fill:var(--surface);transition:.12s}
+  .pip .palg rect{fill:var(--surface)}
+  .pip .chk{stroke:#fff;stroke-width:3;fill:none;opacity:0;transform:scale(.6);transition:.15s}
+  .pip[aria-pressed="true"]{color:var(--accent)}
+  .pip[aria-pressed="true"] .palg rect{fill:var(--accent)}
+  .pip[aria-pressed="true"] .palg line{stroke:rgba(255,255,255,.5)}
+  .pip[aria-pressed="true"] .chk{opacity:1;transform:scale(1)}
+  .pip:hover .palg rect{fill:var(--accent-soft)}
+  .pip[aria-pressed="true"]:hover .palg rect{fill:var(--accent-strong)}
+  .trk-empty{font-size:12.5px;color:var(--muted);margin-top:9px;font-style:italic}
+
+  .status-btn{
+    font:inherit; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:12.5px;
+    border:1.5px solid var(--border-strong); background:var(--surface); color:var(--ink-soft);
+    padding:7px 13px; border-radius:999px; cursor:pointer; transition:.15s ease; min-width:104px;
+    display:inline-flex; align-items:center; gap:7px; justify-content:center;
+  }
+  .status-btn .sdot{width:8px;height:8px;border-radius:50%;background:var(--idle)}
+  .status-btn[data-st="prog"]{border-color:var(--warn);color:var(--warn);background:var(--warn-soft)}
+  .status-btn[data-st="prog"] .sdot{background:var(--warn)}
+  .status-btn[data-st="done"]{border-color:var(--ok);color:var(--ok);background:var(--ok-soft)}
+  .status-btn[data-st="done"] .sdot{background:var(--ok)}
+
+  .master{
+    display:flex; align-items:center; gap:13px; padding:13px 14px; border-radius:var(--radius-sm);
+    background:var(--surface-2); border:1px solid var(--border); margin-bottom:6px;
+  }
+  .master .label{font-weight:600; font-size:14.5px}
+  .master.allset{background:var(--ok-soft); border-color:#BfE6CC}
+
+  /* ---- Overview ---- */
+  .ov-head{margin-bottom:18px}
+  .ov-fields{display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-top:4px}
+  .field{display:flex; flex-direction:column; gap:4px}
+  .field label{font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.05em}
+  .field input{
+    font:inherit; font-weight:600; font-size:15px; color:var(--ink); background:var(--surface);
+    border:1px solid var(--border); border-radius:10px; padding:9px 12px;
+  }
+  .field input:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent)}
+  .field input.store{font-family:'Space Grotesk',sans-serif; font-size:18px; font-weight:700; min-width:220px}
+
+  .grid{display:grid; grid-template-columns:repeat(2,1fr); gap:13px}
+  .stat{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px 17px; box-shadow:var(--shadow); position:relative; overflow:hidden}
+  .stat .k{font-size:12px; color:var(--muted); font-weight:600; display:flex; align-items:center; gap:7px}
+  .stat .k .pill{font-size:9.5px; font-weight:700; letter-spacing:.05em; padding:2px 6px; border-radius:5px; background:var(--accent-soft); color:var(--accent-ink); transition:.35s ease}
+  .stat .v{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:30px; letter-spacing:-.02em; margin-top:8px; line-height:1}
+  .stat .v small{font-size:14px; color:var(--muted); font-weight:600; margin-left:3px}
+  .stat .bar{height:6px; border-radius:99px; background:var(--idle-soft); margin-top:12px; overflow:hidden}
+  .stat .bar span{display:block; height:100%; background:var(--accent); border-radius:99px; transition:width .4s ease, background .35s ease}
+  .stat.full{grid-column:1 / -1}
+
+  .note{font-size:12.5px; color:var(--muted); margin-top:16px; line-height:1.55; padding:0 2px}
+  .placeholder{padding:26px 18px; text-align:center}
+  .placeholder .pi{width:46px;height:46px;border-radius:13px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;margin:0 auto 12px;font-size:22px}
+  .placeholder h3{font-size:16px;margin-bottom:5px}
+  .placeholder p{font-size:13.5px;color:var(--muted);max-width:340px;margin:0 auto}
+
+  @media (max-width:520px){
+    .topbar-inner{padding:12px 14px}
+    main{padding:18px 14px}
+    .shift-band{padding:14px}
+    .seg{margin-left:0; width:100%}
+    .seg button{flex:1}
+    .grid{grid-template-columns:1fr}
+    .person{flex-wrap:wrap}
+  }
+  /* ---- Notes ---- */
+  .notes-area{
+    width:100%; min-height:96px; resize:vertical; font:inherit; font-size:14.5px; color:var(--ink);
+    background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-sm);
+    padding:12px 13px; line-height:1.5;
+  }
+  .notes-area:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent); background:var(--surface)}
+  /* ---- Summary ---- */
+  .summary-bar{margin-top:4px}
+  .primary-btn{
+    width:100%; font:inherit; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15.5px; letter-spacing:.01em;
+    color:#fff; background:linear-gradient(135deg,var(--accent),var(--accent-strong)); border:0; border-radius:var(--radius);
+    padding:15px; cursor:pointer; box-shadow:var(--shadow); transition:.15s ease; display:flex; align-items:center; justify-content:center; gap:9px;
+  }
+  .primary-btn:hover{filter:brightness(1.06)}
+  .primary-btn:active{transform:translateY(1px)}
+  .summary-out{margin-top:12px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden}
+  .summary-head{display:flex; align-items:center; gap:10px; padding:12px 15px; border-bottom:1px solid var(--border); background:var(--ok-soft)}
+  .summary-head #copyStatus{font-size:12.5px; font-weight:600; color:var(--ok); flex:1 1 auto}
+  .sum-actions{display:flex; gap:6px}
+  .ghost-btn{font:inherit; font-weight:600; font-size:12.5px; color:var(--accent-strong); background:var(--accent-soft); border:0; padding:7px 12px; border-radius:8px; cursor:pointer}
+  .ghost-btn:hover{filter:brightness(.97)}
+  .summary-text{
+    margin:0; padding:14px 15px; font-family:'Space Mono',monospace; font-size:12px; line-height:1.6; color:var(--ink-soft);
+    white-space:pre-wrap; word-break:break-word; max-height:340px; overflow:auto;
+  }
+  /* ---- Bakery compliance ---- */
+  .bk-bar{
+    display:flex; align-items:center; gap:10px; padding:13px 15px; margin-bottom:14px;
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow);
+  }
+  .bk-bar .wk{flex:1 1 auto; text-align:center}
+  .bk-bar .wk .t{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:18px; letter-spacing:-.01em}
+  .bk-bar .wk .r{font-size:11.5px; color:var(--muted); font-weight:600; margin-top:1px}
+  .wk-nav{width:36px;height:36px;border:1px solid var(--border-strong);background:var(--surface-2);border-radius:10px;cursor:pointer;font-size:16px;color:var(--ink-soft);font-weight:700}
+  .wk-nav:hover{background:var(--accent-soft);color:var(--accent-strong)}
+  .wk-today{font:inherit;font-weight:600;font-size:11.5px;color:var(--accent-strong);background:var(--accent-soft);border:0;padding:6px 10px;border-radius:8px;cursor:pointer}
+  .bk-days{display:flex; gap:5px; margin-bottom:14px; overflow-x:auto; padding-bottom:2px}
+  .bk-days button{
+    flex:1 0 auto; min-width:44px; font:inherit; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:13px;
+    color:var(--muted); background:var(--surface); border:1px solid var(--border); border-radius:10px;
+    padding:8px 6px 6px; cursor:pointer; text-align:center; line-height:1.2;
+  }
+  .bk-days button .cnt{display:block;font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);font-weight:700;margin-top:2px}
+  .bk-days button[aria-selected="true"]{background:var(--accent); border-color:var(--accent); color:#fff}
+  .bk-days button[aria-selected="true"] .cnt{color:rgba(255,255,255,.85)}
+  .bk-days button.today{box-shadow:inset 0 0 0 1.5px var(--accent)}
+  .bk-days button[aria-selected="true"].today{box-shadow:none}
+
+  .bk-entry{border:1px solid var(--border); border-radius:var(--radius-sm); margin-bottom:11px; overflow:hidden; background:var(--surface-2)}
+  .bk-entry.done{background:var(--surface)}
+  .bk-entry-head{display:flex; align-items:center; gap:9px; padding:10px 12px; border-bottom:1px solid var(--border); flex-wrap:wrap}
+  .bk-entry-head .step-tag{font-family:'Space Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.05em;color:var(--accent-ink);background:var(--accent-soft);padding:3px 7px;border-radius:6px}
+  .bk-entry-head .item-no{font-family:'Space Mono',monospace;font-weight:700;font-size:13.5px}
+  .bk-entry-head .spacer{flex:1 1 auto}
+  .reason-pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--warn-soft);color:var(--warn);letter-spacing:.02em}
+  .bk-body{padding:12px}
+  .bk-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:9px}
+  .bkf{display:flex;flex-direction:column;gap:3px}
+  .bkf label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .bkf input,.bkf select{
+    font:inherit; font-family:'Space Mono',monospace; font-weight:700; font-size:13.5px; color:var(--ink);
+    background:var(--surface); border:1px solid var(--border-strong); border-radius:8px; padding:8px 8px; width:100%; min-width:0;
+  }
+  .bkf select{font-family:'Inter',sans-serif; font-weight:600; font-size:12.5px}
+  .bkf input:focus,.bkf select:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+  .bkf.wide{grid-column:span 2}
+  .bk-actions{display:flex; gap:8px; margin-top:11px}
+  .bk-next{
+    flex:1; font:inherit; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:13.5px; color:#fff;
+    background:var(--accent); border:0; border-radius:9px; padding:10px; cursor:pointer;
+  }
+  .bk-next:hover{background:var(--accent-strong)}
+  .bk-cancel{font:inherit;font-weight:600;font-size:13px;color:var(--muted);background:transparent;border:1px solid var(--border-strong);border-radius:9px;padding:10px 14px;cursor:pointer}
+  .bk-sum{display:grid; grid-template-columns:repeat(auto-fill,minmax(118px,1fr)); gap:8px; padding:11px 12px}
+  .bk-chip{background:var(--surface-2); border:1px solid var(--border); border-radius:9px; padding:7px 9px}
+  .bk-chip .l{font-size:9.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .bk-chip .n{font-family:'Space Mono',monospace;font-weight:700;font-size:14.5px;margin-top:2px}
+  .bk-chip .n small{font-size:11px;font-weight:700}
+  .bk-chip .pos{color:var(--ok)} .bk-chip .neg{color:#C0392B} .bk-chip .zero{color:var(--muted)}
+  .bk-step-hint{font-size:12px;color:var(--muted);margin-bottom:9px;font-weight:500}
+  .bk-empty{color:var(--muted);font-size:13.5px;text-align:center;padding:16px 4px 10px}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  :focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+</style>
+</head>
+<body data-shift="pm">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark"></div>
+        <div>
+          <div class="brand-name">Shift Desk</div>
+          <div class="brand-sub" id="brandSub">PM duty handover</div>
+        </div>
+      </div>
+      <nav class="nav" role="tablist" aria-label="Pages">
+        <button role="tab" aria-selected="true"  data-page="overview">Overview</button>
+        <button role="tab" aria-selected="false" data-page="shift">Shift</button>
+        <button role="tab" aria-selected="false" data-page="bakery">Bakery</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===== OVERVIEW ===== -->
+    <section class="page active" id="page-overview" role="tabpanel">
+      <div class="ov-head">
+        <div class="ov-fields">
+          <div class="field">
+            <label for="storeName">Store</label>
+            <input id="storeName" class="store" type="text" placeholder="Your store" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="ovDate">Date</label>
+            <input id="ovDate" type="date">
+          </div>
+        </div>
+      </div>
+      <div class="grid" id="ovGrid"></div>
+      <p class="note" id="ovNote"></p>
+    </section>
+
+    <!-- ===== SHIFT ===== -->
+    <section class="page" id="page-shift" role="tabpanel">
+      <div class="shift-band">
+        <div>
+          <h2 id="bandTitle">PM Shift</h2>
+          <p id="bandSub">Afternoon / evening handover</p>
+        </div>
+        <div class="seg" role="group" aria-label="Choose shift">
+          <button data-shift-btn="am" aria-pressed="false">AM</button>
+          <button data-shift-btn="pm" aria-pressed="true">PM</button>
+        </div>
+      </div>
+
+      <!-- Section 1: People -->
+      <div class="card">
+        <div class="card-head">
+          <span class="sec-no">01</span>
+          <div>
+            <h3>People on shift</h3>
+            <div class="hint">Add who's in and their hours</div>
+          </div>
+          <div class="tally"><div class="num mono" id="hoursTotal">0</div><div class="lab">hours</div></div>
+        </div>
+        <div class="card-body">
+          <div id="peopleList"></div>
+          <button class="add-btn" id="addPerson">+ Add a person</button>
+        </div>
+      </div>
+
+      <!-- PM-only sections -->
+      <div id="pmSections">
+        <!-- Section 2: Handover -->
+        <div class="card">
+          <div class="card-head">
+            <span class="sec-no">02</span>
+            <div>
+              <h3>Delivery handover</h3>
+              <div class="hint">Set each delivery, tap cages off as worked</div>
+            </div>
+            <div class="tally"><div class="num mono" id="delvTally">0/0</div><div class="lab">areas</div></div>
+          </div>
+          <div class="card-body">
+            <div class="master" id="masterRow">
+              <button class="check" id="masterCheck" role="checkbox" aria-checked="false" aria-label="All morning deliveries done">
+                <svg viewBox="0 0 24 24"><polyline points="4,12 10,18 20,6"/></svg>
+              </button>
+              <span class="label">All morning deliveries done</span>
+            </div>
+            <div id="handoverList"></div>
+          </div>
+        </div>
+
+        <!-- Section 3: Backstock -->
+        <div class="card">
+          <div class="card-head">
+            <span class="sec-no">03</span>
+            <div>
+              <h3>Backstock</h3>
+              <div class="hint">Set the total, tap pallets off as worked</div>
+            </div>
+            <div class="tally"><div class="num mono" id="palletTotal">0</div><div class="lab">to go</div></div>
+          </div>
+          <div class="card-body"><div id="backstockList"></div></div>
+        </div>
+
+        <!-- Section 4: Decard -->
+        <div class="card">
+          <div class="card-head">
+            <span class="sec-no">04</span>
+            <div>
+              <h3>Decard</h3>
+              <div class="hint">Tap to cycle status per area</div>
+            </div>
+            <div class="tally"><div class="num mono" id="decardTally">0/8</div><div class="lab">done</div></div>
+          </div>
+          <div class="card-body"><div id="decardList"></div></div>
+        </div>
+
+        <!-- Section 5: Closing jobs -->
+        <div class="card">
+          <div class="card-head">
+            <span class="sec-no">05</span>
+            <div>
+              <h3>Closing jobs</h3>
+              <div class="hint">Tick off as each is finished</div>
+            </div>
+            <div class="tally"><div class="num mono" id="closeTally">0/6</div><div class="lab">done</div></div>
+          </div>
+          <div class="card-body"><div id="closingList"></div></div>
+        </div>
+
+        <!-- Section 6: Shift notes -->
+        <div class="card">
+          <div class="card-head">
+            <span class="sec-no">06</span>
+            <div>
+              <h3>Shift notes</h3>
+              <div class="hint">Anything worth flagging in handover</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <textarea id="notesField" class="notes-area" placeholder="e.g. chiller delivery 2 cages short, agency cover left at 8…"></textarea>
+          </div>
+        </div>
+
+        <!-- Summary -->
+        <div class="summary-bar">
+          <button id="genSummary" class="primary-btn">⧉&nbsp; Copy shift summary</button>
+          <div id="summaryOut" class="summary-out" hidden>
+            <div class="summary-head">
+              <span id="copyStatus">Copied to clipboard</span>
+              <div class="sum-actions">
+                <button id="shareBtn" class="ghost-btn" hidden>Share…</button>
+                <button id="copyAgain" class="ghost-btn">Copy again</button>
+              </div>
+            </div>
+            <pre id="summaryText" class="summary-text"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- AM placeholder -->
+      <div id="amPlaceholder" style="display:none">
+        <div class="card">
+          <div class="placeholder">
+            <div class="pi">☀</div>
+            <h3>AM shift — let's build it out</h3>
+            <p>People above works for both shifts. Tell me what the morning shift needs to track and I'll add the sections, the same way the PM shift is set up.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== BAKERY COMPLIANCE ===== -->
+    <section class="page" id="page-bakery" role="tabpanel">
+      <div class="bk-bar">
+        <button class="wk-nav" id="wkPrev" aria-label="Previous week">‹</button>
+        <div class="wk">
+          <div class="t" id="wkTitle">Week 28</div>
+          <div class="r" id="wkRange"></div>
+        </div>
+        <button class="wk-today" id="wkToday" hidden>This week</button>
+        <button class="wk-nav" id="wkNext" aria-label="Next week">›</button>
+      </div>
+
+      <div class="bk-days" id="bkDays" role="tablist" aria-label="Day"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="sec-no">✦</span>
+          <div>
+            <h3>Bakery lines inspected</h3>
+            <div class="hint" id="bkDayHint">Add a line, enter counts, get the verdict</div>
+          </div>
+          <div class="tally"><div class="num mono" id="bkTally">0</div><div class="lab">lines</div></div>
+        </div>
+        <div class="card-body">
+          <div id="bkList"></div>
+          <button class="add-btn" id="bkAdd">+ Add a line</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- safe storage (works offline; falls back to memory) ---------- */
+  var KEY = "shiftDesk.v2";
+  var mem = {};
+  var store = {
+    get:function(k){ try{ return localStorage.getItem(k); }catch(e){ return mem[k]||null; } },
+    set:function(k,v){ try{ localStorage.setItem(k,v); }catch(e){ mem[k]=v; } }
+  };
+
+  /* ---------- data ---------- */
+  var DELIVERY = ["Ambient","Freezer","Bread","Fruit & Veg","Chiller","Milk","Convenience","Meat"];
+  var BACKSTOCK = ["Ambient","Freezer","Bread","Fruit & Veg","Chiller","Milk","Convenience","Meat"];
+  var DECARD = ["Aisle 1","Aisle 2","Aisle 3","Aisle 4","Aisle 5","Chiller","Fruit & Veg","Lo"];
+  var CLOSING = ["Till close","Bakery close","ZTG","Freshness","Floor sweep","Floor Hako"];
+  var ST = ["idle","prog","done"];
+  var ST_LABEL = {idle:"Not started", prog:"In progress", done:"Done"};
+
+  function blankShift(){
+    var d={}, b={}, k={}, c={};
+    DELIVERY.forEach(function(a){ d[a]={start:0,worked:0}; });
+    BACKSTOCK.forEach(function(a){ b[a]={start:0,worked:0}; });
+    DECARD.forEach(function(a){ k[a]="idle"; });
+    CLOSING.forEach(function(a){ c[a]=false; });
+    return { people:[], allDeliveries:false, handover:d, backstock:b, decard:k, closing:c, notes:"" };
+  }
+  function defaults(){
+    return { store:"", date:new Date().toISOString().slice(0,10), shift:"pm",
+             am:blankShift(), pm:blankShift(),
+             bakery:{}, bakeryView:null, bakeryDay:null };
+  }
+
+  var state;
+  try{ state = JSON.parse(store.get(KEY)) || defaults(); }catch(e){ state = defaults(); }
+  // backfill any missing keys
+  (function ensure(){
+    var base = defaults();
+    for(var key in base){ if(!(key in state)) state[key]=base[key]; }
+    ["am","pm"].forEach(function(s){
+      var b=blankShift();
+      if(!state[s]){ state[s]=b; return; }
+      for(var k in b){
+        if(!(k in state[s])){ state[s][k]=b[k]; }
+        else if(b[k] && typeof b[k]==="object" && !Array.isArray(b[k])){
+          for(var area in b[k]){ if(!(area in state[s][k])) state[s][k][area]=b[k][area]; }
+        }
+      }
+    });
+  })();
+
+  function save(){ store.set(KEY, JSON.stringify(state)); }
+  var $=function(s,r){ return (r||document).querySelector(s); };
+  function cur(){ return state[state.shift]; }
+
+  /* ---------- People ---------- */
+  function renderPeople(){
+    var list=$("#peopleList"); list.innerHTML="";
+    var s=cur(), total=0;
+    if(!s.people.length){
+      var e=document.createElement("div"); e.className="empty";
+      e.textContent="No one added yet. Tap below to start the list.";
+      list.appendChild(e);
+    }
+    s.people.forEach(function(p,i){
+      total += Number(p.hours)||0;
+      var row=document.createElement("div"); row.className="person";
+      row.innerHTML=
+        '<span class="pname">Person '+(i+1)+'</span>'+
+        '<div class="hours">'+
+          '<button class="dn" aria-label="Less hours">–</button>'+
+          '<input class="hrs" type="number" inputmode="decimal" step="0.5" min="0" value="'+(p.hours||0)+'">'+
+          '<span class="u">hrs</span>'+
+          '<button class="up" aria-label="More hours">+</button>'+
+        '</div>'+
+        '<button class="icon-btn rm" aria-label="Remove">✕</button>';
+      var hrs=row.querySelector(".hrs");
+      hrs.addEventListener("input",function(ev){ p.hours=clampNum(ev.target.value); save(); updateHoursTotal(); });
+      hrs.addEventListener("blur",function(){ hrs.value=p.hours; });
+      row.querySelector(".up").addEventListener("click",function(){ p.hours=clampNum((Number(p.hours)||0)+0.5); hrs.value=p.hours; save(); updateHoursTotal(); });
+      row.querySelector(".dn").addEventListener("click",function(){ p.hours=clampNum((Number(p.hours)||0)-0.5); hrs.value=p.hours; save(); updateHoursTotal(); });
+      row.querySelector(".rm").addEventListener("click",function(){ s.people.splice(i,1); save(); renderPeople(); renderOverview(); });
+      list.appendChild(row);
+    });
+    updateHoursTotal();
+  }
+  function clampNum(v){ v=Number(v); if(isNaN(v)||v<0)v=0; return Math.round(v*2)/2; }
+  function updateHoursTotal(){
+    var t=cur().people.reduce(function(a,p){return a+(Number(p.hours)||0);},0);
+    $("#hoursTotal").textContent = (t%1===0)?t:t.toFixed(1);
+    renderOverview();
+  }
+
+  /* ---------- Pallet tracker (shared by sections 2 & 3) ---------- */
+  var PALLET_SVG =
+    '<svg class="palg" viewBox="0 0 34 28" preserveAspectRatio="none">'+
+      '<g fill="none"><rect x="2.5" y="3.5" width="29" height="21" rx="3"/>'+
+      '<line x1="2.5" y1="11" x2="31.5" y2="11"/><line x1="2.5" y1="17.5" x2="31.5" y2="17.5"/>'+
+      '<line x1="12" y1="3.5" x2="12" y2="24.5"/><line x1="22" y1="3.5" x2="22" y2="24.5"/></g></svg>'+
+    '<svg class="chk" viewBox="0 0 24 24"><polyline points="5,12 10,17 19,7"/></svg>';
+
+  function buildTracker(area, obj, unit, onChange){
+    var start=obj.start||0, worked=Math.min(obj.worked||0, start);
+    obj.worked=worked;
+    var left=start-worked, pct=start?Math.round(worked/start*100):0, done=start>0&&worked>=start;
+
+    var row=document.createElement("div"); row.className="trk"+(done?" done":"");
+    var pips="";
+    for(var i=0;i<start;i++){
+      pips+='<button class="pip" data-i="'+i+'" aria-pressed="'+(i<worked)+'" aria-label="'+area+' '+unit+' '+(i+1)+'">'+PALLET_SVG+'</button>';
+    }
+    row.innerHTML=
+      '<div class="trk-top">'+
+        '<span class="label"><span class="trk-done-dot"></span>'+area+'</span>'+
+        '<div class="set"><span class="cap">Started</span>'+
+          '<div class="stepper">'+
+            '<button class="setdn" aria-label="Fewer '+unit+'">–</button>'+
+            '<span class="val mono">'+start+'</span>'+
+            '<button class="setup" aria-label="More '+unit+'">+</button>'+
+          '</div></div>'+
+      '</div>'+
+      (start>0
+        ? '<p class="readout"><span class="gone">'+worked+' worked</span> · <span class="rest">'+left+' to go</span> · of '+start+'</p>'+
+          '<div class="trk-bar"><span style="width:'+pct+'%"></span></div>'+
+          '<div class="pips">'+pips+'</div>'
+        : '<p class="trk-empty">Set how many '+unit+' you started with, then tap each off as you work it.</p>');
+
+    row.querySelector(".setup").addEventListener("click",function(){ obj.start=start+1; onChange(); });
+    row.querySelector(".setdn").addEventListener("click",function(){ if(start>0){ obj.start=start-1; if(obj.worked>obj.start)obj.worked=obj.start; } onChange(); });
+    Array.prototype.forEach.call(row.querySelectorAll(".pip"),function(btn){
+      btn.addEventListener("click",function(){
+        var i=+btn.getAttribute("data-i");
+        obj.worked = (i<obj.worked) ? i : i+1;
+        onChange();
+      });
+    });
+    return row;
+  }
+
+  /* ---------- Handover (section 2) ---------- */
+  function renderHandover(){
+    var s=state.pm, list=$("#handoverList"); list.innerHTML="";
+    DELIVERY.forEach(function(area){
+      list.appendChild(buildTracker(area, s.handover[area], "cages", function(){
+        save(); renderHandover(); renderOverview();
+      }));
+    });
+    reconcileMaster(); syncMaster(); refreshDelvTally();
+  }
+  function delvActive(){ return DELIVERY.filter(function(a){return state.pm.handover[a].start>0;}); }
+  function delvDone(){ return DELIVERY.filter(function(a){var h=state.pm.handover[a]; return h.start>0&&h.worked>=h.start;}); }
+  function refreshDelvTally(){ $("#delvTally").textContent=delvDone().length+"/"+delvActive().length; }
+  function reconcileMaster(){
+    var act=delvActive();
+    if(act.length>0){
+      state.pm.allDeliveries = act.every(function(a){var h=state.pm.handover[a]; return h.worked>=h.start;});
+    }
+    // no active deliveries: leave the flag as set manually (nothing rolled over)
+  }
+  function syncMaster(){
+    var all=!!state.pm.allDeliveries;
+    $("#masterCheck").setAttribute("aria-checked", all);
+    $("#masterRow").classList.toggle("allset", all);
+  }
+
+  /* ---------- Backstock (section 3) ---------- */
+  function renderBackstock(){
+    var s=state.pm, list=$("#backstockList"); list.innerHTML="";
+    BACKSTOCK.forEach(function(area){
+      list.appendChild(buildTracker(area, s.backstock[area], "pallets", function(){
+        save(); renderBackstock(); renderOverview();
+      }));
+    });
+    refreshPallets();
+  }
+  function refreshPallets(){
+    var s=state.pm, left=0;
+    BACKSTOCK.forEach(function(a){ left+=(s.backstock[a].start||0)-(s.backstock[a].worked||0); });
+    $("#palletTotal").textContent=left;
+  }
+
+  /* ---------- Decard ---------- */
+  function renderDecard(){
+    var s=state.pm, list=$("#decardList"); list.innerHTML="";
+    DECARD.forEach(function(area){
+      var st=s.decard[area]||"idle";
+      var row=document.createElement("div"); row.className="row";
+      row.innerHTML=
+        '<span class="label">'+area+'</span>'+
+        '<button class="status-btn" data-st="'+st+'"><span class="sdot"></span><span class="txt">'+ST_LABEL[st]+'</span></button>';
+      var btn=row.querySelector(".status-btn");
+      btn.addEventListener("click",function(){
+        var ni=(ST.indexOf(s.decard[area])+1)%ST.length;
+        s.decard[area]=ST[ni];
+        btn.setAttribute("data-st",ST[ni]); btn.querySelector(".txt").textContent=ST_LABEL[ST[ni]];
+        save(); refreshDecard(); renderOverview();
+      });
+      list.appendChild(row);
+    });
+    refreshDecard();
+  }
+  function refreshDecard(){
+    var s=state.pm, n=DECARD.filter(function(a){return s.decard[a]==="done";}).length;
+    $("#decardTally").textContent=n+"/"+DECARD.length;
+  }
+
+  /* ---------- Closing jobs (section 5) ---------- */
+  function renderClosing(){
+    var s=state.pm, list=$("#closingList"); list.innerHTML="";
+    CLOSING.forEach(function(job){
+      var row=document.createElement("div"); row.className="row";
+      row.innerHTML=
+        '<button class="check" role="checkbox" aria-checked="'+(!!s.closing[job])+'" aria-label="'+job+'">'+
+          '<svg viewBox="0 0 24 24"><polyline points="4,12 10,18 20,6"/></svg></button>'+
+        '<span class="label">'+job+'</span>';
+      row.querySelector(".check").addEventListener("click",function(){
+        s.closing[job]=!s.closing[job]; this.setAttribute("aria-checked",s.closing[job]);
+        save(); refreshClosing(); renderOverview();
+      });
+      list.appendChild(row);
+    });
+    refreshClosing();
+  }
+  function refreshClosing(){
+    var s=state.pm, n=CLOSING.filter(function(j){return s.closing[j];}).length;
+    $("#closeTally").textContent=n+"/"+CLOSING.length;
+  }
+
+  /* ---------- Notes (section 6) ---------- */
+  function renderNotes(){ $("#notesField").value = state.pm.notes||""; }
+
+  /* ---------- Overview ---------- */
+  function renderOverview(){
+    var sh=state.shift, s=cur();
+    var people=s.people.length;
+    var hours=s.people.reduce(function(a,p){return a+(Number(p.hours)||0);},0);
+    var p=state.pm;
+    var dAct=DELIVERY.filter(function(a){return p.handover[a].start>0;}).length;
+    var dDone=DELIVERY.filter(function(a){var h=p.handover[a];return h.start>0&&h.worked>=h.start;}).length;
+    var palStart=0, palWorked=0;
+    BACKSTOCK.forEach(function(a){ palStart+=p.backstock[a].start||0; palWorked+=p.backstock[a].worked||0; });
+    var palLeft=palStart-palWorked;
+    var dec=DECARD.filter(function(a){return p.decard[a]==="done";}).length;
+    var clo=CLOSING.filter(function(j){return p.closing[j];}).length;
+    var label=sh.toUpperCase();
+
+    var delivCard = (p.allDeliveries && dAct===0)
+      ? {k:"Deliveries worked", tag:"PM", v:"✓", sub:"all clear", bar:1}
+      : {k:"Deliveries worked", tag:"PM", v:dDone, sub:"/ "+dAct+" areas", bar:dAct?dDone/dAct:0};
+    var cards=[
+      {k:label+" headcount", v:people, sub:"on shift", bar:null},
+      {k:label+" hours", v:(hours%1===0?hours:hours.toFixed(1)), sub:"total", bar:null},
+      delivCard,
+      {k:"Decard done", tag:"PM", v:dec, sub:"/ "+DECARD.length, bar:dec/DECARD.length},
+      {k:"Closing jobs", tag:"PM", v:clo, sub:"/ "+CLOSING.length, bar:clo/CLOSING.length},
+      {k:"Backstock left", tag:"PM", v:palLeft, sub:"of "+palStart+" pallets", bar:palStart?palWorked/palStart:0, full:true}
+    ];
+    var g=$("#ovGrid"); g.innerHTML="";
+    cards.forEach(function(c){
+      var d=document.createElement("div"); d.className="stat"+(c.full?" full":"");
+      var bar = c.bar==null ? "" :
+        '<div class="bar"><span style="width:'+Math.round(c.bar*100)+'%"></span></div>';
+      d.innerHTML='<div class="k">'+c.k+(c.tag?' <span class="pill">'+c.tag+'</span>':'')+'</div>'+
+        '<div class="v">'+c.v+(c.sub?' <small>'+c.sub+'</small>':'')+'</div>'+bar;
+      g.appendChild(d);
+    });
+    var done = !!p.allDeliveries;
+    $("#ovNote").textContent = done
+      ? "All morning deliveries marked worked. Overview reflects the PM shift; headcount and hours follow the shift you have selected."
+      : "Overview reflects the PM shift. Headcount and hours follow whichever shift is selected on the Shift page.";
+  }
+
+  /* ---------- Bakery compliance ---------- */
+  var REASONS=["Missing line","Underbaked","Overbaked","Under reacted","Over reacted"];
+  var DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+  var F1=[["item","Item no.","text"],["volume","Volume","number"],["baked","Baked","number"],["sales","Sales","number"],["writeOffs","Write offs","number"]];
+  var F2=[["b1","Bake 1","number"],["b2","Bake 2","number"],["goSee","Go & See","number"],["soh","SoH","number"],["b3","Bake 3","number"],["reactive","Reactive","number"],["charity","Charity","number"],["damages","Damages","number"]];
+
+  function isoWeek(d){
+    var u=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));
+    var day=u.getUTCDay()||7; u.setUTCDate(u.getUTCDate()+4-day);
+    var y=u.getUTCFullYear();
+    var wk=Math.ceil((((u-Date.UTC(y,0,1))/86400000)+1)/7);
+    return {year:y,week:wk};
+  }
+  function weekMonday(y,w){
+    var jan4=new Date(Date.UTC(y,0,4));
+    var day=jan4.getUTCDay()||7;
+    var mon=new Date(jan4); mon.setUTCDate(jan4.getUTCDate()-day+1+(w-1)*7);
+    return mon;
+  }
+  function shiftWeek(v,delta){
+    var mon=weekMonday(v.year,v.week); mon.setUTCDate(mon.getUTCDate()+delta*7);
+    return isoWeek(new Date(mon.getUTCFullYear(),mon.getUTCMonth(),mon.getUTCDate()));
+  }
+  function bkView(){
+    if(!state.bakeryView) state.bakeryView=isoWeek(new Date());
+    if(state.bakeryDay==null) state.bakeryDay=(new Date().getDay()+6)%7;
+    return state.bakeryView;
+  }
+  function bkKey(){ var v=bkView(); return v.year+"-W"+v.week; }
+  function bkEntries(){
+    var k=bkKey();
+    if(!state.bakery[k]) state.bakery[k]={};
+    if(!state.bakery[k][state.bakeryDay]) state.bakery[k][state.bakeryDay]=[];
+    return state.bakery[k][state.bakeryDay];
+  }
+  function num(v){ v=Number(v); return isNaN(v)?0:v; }
+  function sdiff(n){
+    var c=n>0?"pos":(n<0?"neg":"zero");
+    return '<small class="'+c+'">('+(n>0?"+":"")+n+')</small>';
+  }
+
+  function bkCalc(e){
+    var b1=num(e.b1),b2=num(e.b2),b3=num(e.b3),go=num(e.goSee),soh=num(e.soh),
+        rea=num(e.reactive),baked=num(e.baked),wo=num(e.writeOffs),
+        ch=num(e.charity),dm=num(e.damages);
+    var actB3=go-soh, actRe=baked-b1-b2-b3;
+    return {
+      volume:num(e.volume),
+      sales:num(e.sales),
+      minBaked:b1+b2,
+      baked:baked, dBaked:baked-(b1+b2+b3+rea),
+      maxBaked:b1+b2+go,
+      actB3:actB3, dB3:actB3-b3,
+      actRe:actRe, dRe:actRe-rea,
+      wo:wo, dWo:wo-(ch+dm)
+    };
+  }
+
+  function bkField(f,val){
+    var id=f[0],lab=f[1];
+    if(id==="item"){
+      return '<div class="bkf"><label>'+lab+'</label><input data-f="item" type="text" inputmode="numeric" value="'+escapeHtml(val==null?"":val)+'" placeholder="—"></div>';
+    }
+    return '<div class="bkf"><label>'+lab+'</label><input data-f="'+id+'" type="number" inputmode="numeric" min="0" step="1" value="'+(val==null?"":val)+'" placeholder="0"></div>';
+  }
+  function reasonSelect(val){
+    var o=REASONS.map(function(r){ return '<option value="'+r+'"'+(r===val?" selected":"")+'>'+r+'</option>'; }).join("");
+    return '<div class="bkf wide"><label>Reason</label><select data-f="reason"><option value="" disabled'+(val?"":" selected")+'>Pick one…</option>'+o+'</select></div>';
+  }
+  function readFields(root,entry){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-f]"),function(el){
+      var k=el.getAttribute("data-f");
+      entry[k] = (k==="item"||k==="reason") ? el.value : (el.value===""?null:num(el.value));
+    });
+  }
+
+  function renderBakery(){
+    var v=bkView(), mon=weekMonday(v.year,v.week);
+    var now=isoWeek(new Date());
+    var isThisWeek = v.year===now.year && v.week===now.week;
+    $("#wkTitle").textContent="Week "+v.week+(v.year!==now.year?" · "+v.year:"");
+    var sun=new Date(mon); sun.setUTCDate(mon.getUTCDate()+6);
+    var fmt=function(d){ return d.getUTCDate()+" "+d.toLocaleDateString("en-GB",{month:"short",timeZone:"UTC"}); };
+    $("#wkRange").textContent=fmt(mon)+" – "+fmt(sun);
+    $("#wkToday").hidden=isThisWeek;
+
+    var days=$("#bkDays"); days.innerHTML="";
+    var todayIdx=(new Date().getDay()+6)%7;
+    DAYS.forEach(function(d,i){
+      var wkData=state.bakery[bkKey()]||{};
+      var n=(wkData[i]||[]).length;
+      var b=document.createElement("button");
+      b.setAttribute("role","tab");
+      b.setAttribute("aria-selected", state.bakeryDay===i);
+      if(isThisWeek && i===todayIdx) b.classList.add("today");
+      b.innerHTML=d+'<span class="cnt">'+(n||"·")+'</span>';
+      b.addEventListener("click",function(){ state.bakeryDay=i; save(); renderBakery(); });
+      days.appendChild(b);
+    });
+
+    var dayDate=new Date(mon); dayDate.setUTCDate(mon.getUTCDate()+state.bakeryDay);
+    $("#bkDayHint").textContent=DAYS[state.bakeryDay]+" "+fmt(dayDate)+" — add a line, enter counts, get the verdict";
+
+    var entries=bkEntries(), list=$("#bkList"); list.innerHTML="";
+    $("#bkTally").textContent=entries.length;
+    if(!entries.length){
+      var e=document.createElement("div"); e.className="bk-empty";
+      e.textContent="No lines inspected for this day yet.";
+      list.appendChild(e);
+    }
+    entries.forEach(function(entry,idx){ list.appendChild(bkRow(entry,idx,entries)); });
+  }
+
+  function bkRow(e,idx,arr){
+    var row=document.createElement("div");
+    row.className="bk-entry"+(e.step>=3?" done":"");
+    var head='<div class="bk-entry-head">'+
+      (e.step<3?'<span class="step-tag">STEP '+e.step+'/2</span>':'')+
+      '<span class="item-no">'+(e.item?("#"+escapeHtml(e.item)):"New line")+'</span>'+
+      (e.step>=3&&e.reason?'<span class="reason-pill">'+escapeHtml(e.reason)+'</span>':'')+
+      '<span class="spacer"></span>'+
+      (e.step===3?'<button class="icon-btn ed" aria-label="Edit" style="color:var(--accent-strong)">✎</button>':'')+
+      '<button class="icon-btn rm" aria-label="Delete">✕</button></div>';
+
+    var body="";
+    if(e.step===1){
+      body='<div class="bk-body"><p class="bk-step-hint">Line details</p><div class="bk-grid">'+
+        F1.map(function(f){return bkField(f,e[f[0]]);}).join("")+reasonSelect(e.reason)+
+        '</div><div class="bk-actions"><button class="bk-next">Next — counts →</button></div></div>';
+    }else if(e.step===2){
+      body='<div class="bk-body"><p class="bk-step-hint">Counts for #'+escapeHtml(e.item||"?")+'</p><div class="bk-grid">'+
+        F2.map(function(f){return bkField(f,e[f[0]]);}).join("")+
+        '</div><div class="bk-actions"><button class="bk-back bk-cancel">← Back</button><button class="bk-next">Done ✓</button></div></div>';
+    }else if(e.step===4){
+      body='<div class="bk-body"><p class="bk-step-hint">Edit all fields</p><div class="bk-grid">'+
+        F1.map(function(f){return bkField(f,e[f[0]]);}).join("")+reasonSelect(e.reason)+
+        F2.map(function(f){return bkField(f,e[f[0]]);}).join("")+
+        '</div><div class="bk-actions"><button class="bk-next">Save ✓</button></div></div>';
+    }else{
+      var c=bkCalc(e);
+      body='<div class="bk-sum">'+
+        '<div class="bk-chip"><div class="l">Volume</div><div class="n">'+c.volume+'</div></div>'+
+        '<div class="bk-chip"><div class="l">Sales</div><div class="n">'+c.sales+'</div></div>'+
+        '<div class="bk-chip"><div class="l">Min baked</div><div class="n">'+c.minBaked+'</div></div>'+
+        '<div class="bk-chip"><div class="l">Baked</div><div class="n">'+c.baked+' '+sdiff(c.dBaked)+'</div></div>'+
+        '<div class="bk-chip"><div class="l">Max baked</div><div class="n">'+c.maxBaked+'</div></div>'+
+        '<div class="bk-chip"><div class="l">Actual bake 3</div><div class="n">'+c.actB3+' '+sdiff(c.dB3)+'</div></div>'+
+        '<div class="bk-chip"><div class="l">Actual reactive</div><div class="n">'+c.actRe+' '+sdiff(c.dRe)+'</div></div>'+
+        '<div class="bk-chip"><div class="l">Write offs</div><div class="n">'+c.wo+' '+sdiff(c.dWo)+'</div></div>'+
+        '</div>';
+    }
+    row.innerHTML=head+body;
+
+    row.querySelector(".rm").addEventListener("click",function(){ arr.splice(idx,1); save(); renderBakery(); });
+    var ed=row.querySelector(".ed");
+    if(ed) ed.addEventListener("click",function(){ e.step=4; save(); renderBakery(); });
+    var back=row.querySelector(".bk-back");
+    if(back) back.addEventListener("click",function(){ readFields(row,e); e.step=1; save(); renderBakery(); });
+    var next=row.querySelector(".bk-next");
+    if(next) next.addEventListener("click",function(){
+      readFields(row,e);
+      e.step = (e.step===1) ? 2 : 3;
+      save(); renderBakery();
+    });
+    return row;
+  }
+
+  $("#bkAdd").addEventListener("click",function(){
+    bkEntries().push({step:1,item:"",reason:""});
+    save(); renderBakery();
+    var f=document.querySelector('#bkList [data-f="item"]');
+    if(f) f.focus();
+  });
+  $("#wkPrev").addEventListener("click",function(){ state.bakeryView=shiftWeek(bkView(),-1); save(); renderBakery(); });
+  $("#wkNext").addEventListener("click",function(){ state.bakeryView=shiftWeek(bkView(),1); save(); renderBakery(); });
+  $("#wkToday").addEventListener("click",function(){ state.bakeryView=isoWeek(new Date()); state.bakeryDay=(new Date().getDay()+6)%7; save(); renderBakery(); });
+
+  /* ---------- shift + page switching ---------- */
+  function setShift(sh){
+    state.shift=sh; save();
+    document.body.setAttribute("data-shift",sh);
+    document.querySelectorAll("[data-shift-btn]").forEach(function(b){
+      b.setAttribute("aria-pressed", b.getAttribute("data-shift-btn")===sh);
+    });
+    var pm = sh==="pm";
+    $("#bandTitle").textContent = pm?"PM Shift":"AM Shift";
+    $("#bandSub").textContent = pm?"Afternoon / evening handover":"Morning shift";
+    $("#brandSub").textContent = pm?"PM duty handover":"AM duty shift";
+    $("#pmSections").style.display = pm?"block":"none";
+    $("#amPlaceholder").style.display = pm?"none":"block";
+    renderPeople();
+    if(pm){ renderHandover(); renderBackstock(); renderDecard(); renderClosing(); renderNotes(); }
+    renderOverview();
+  }
+  function setPage(pg){
+    document.querySelectorAll(".nav button").forEach(function(b){
+      b.setAttribute("aria-selected", b.getAttribute("data-page")===pg);
+    });
+    document.querySelectorAll(".page").forEach(function(p){
+      p.classList.toggle("active", p.id==="page-"+pg);
+    });
+    if(pg==="overview") renderOverview();
+    if(pg==="bakery") renderBakery();
+  }
+
+  /* ---------- wire up ---------- */
+  $("#addPerson").addEventListener("click",function(){
+    cur().people.push({hours:0}); save(); renderPeople();
+    var inputs=document.querySelectorAll("#peopleList .hrs");
+    if(inputs.length) inputs[inputs.length-1].focus();
+  });
+  $("#masterCheck").addEventListener("click",function(){
+    var nv=!state.pm.allDeliveries;
+    state.pm.allDeliveries=nv;
+    DELIVERY.forEach(function(a){ var h=state.pm.handover[a]; h.worked = nv ? h.start : 0; });
+    save(); renderHandover(); renderOverview();
+  });
+
+  $("#notesField").addEventListener("input",function(e){ state.pm.notes=e.target.value; save(); });
+
+  /* ---------- summary ---------- */
+  function fmtH(h){ return (h%1===0)?h:h.toFixed(1); }
+  function niceDate(d){
+    if(!d) return "";
+    var dt=new Date(d+"T00:00:00");
+    if(isNaN(dt.getTime())) return d;
+    return dt.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+  }
+  function buildSummary(){
+    var p=state.pm, L=[], store=(state.store||"").trim();
+    L.push("SHIFT SUMMARY — PM");
+    L.push((store?store+" · ":"")+niceDate(state.date));
+    L.push("");
+    var ppl=p.people, hrs=ppl.reduce(function(a,x){return a+(Number(x.hours)||0);},0);
+    L.push("PEOPLE ("+ppl.length+" on · "+fmtH(hrs)+" hrs)");
+    if(ppl.length) ppl.forEach(function(x,i){ L.push("  - Person "+(i+1)+": "+fmtH(Number(x.hours)||0)+"h"); });
+    else L.push("  - none added");
+    L.push("");
+    L.push("DELIVERIES");
+    var anyD=false;
+    DELIVERY.forEach(function(a){
+      var h=p.handover[a];
+      if(h.start>0){ anyD=true; var l=h.start-h.worked;
+        L.push("  - "+a+": "+h.worked+"/"+h.start+(l===0?" worked [DONE]":" worked ("+l+" to go)")); }
+    });
+    if(!anyD) L.push(p.allDeliveries ? "  - all worked in AM, nothing rolled over" : "  - none logged");
+    L.push("");
+    L.push("BACKSTOCK");
+    var ps=0,pw=0,anyB=false;
+    BACKSTOCK.forEach(function(a){
+      var b=p.backstock[a]; ps+=b.start; pw+=b.worked;
+      if(b.start>0){ anyB=true; L.push("  - "+a+": "+b.worked+"/"+b.start+" pallets ("+(b.start-b.worked)+" left)"); }
+    });
+    if(!anyB) L.push("  - none logged");
+    else L.push("  TOTAL: "+pw+"/"+ps+" worked · "+(ps-pw)+" left");
+    L.push("");
+    L.push("DECARD");
+    DECARD.forEach(function(a){ L.push("  - "+a+": "+ST_LABEL[p.decard[a]||"idle"]); });
+    L.push("");
+    var cn=CLOSING.filter(function(j){return p.closing[j];}).length;
+    L.push("CLOSING JOBS ("+cn+"/"+CLOSING.length+")");
+    CLOSING.forEach(function(j){ L.push("  ["+(p.closing[j]?"x":" ")+"] "+j); });
+    L.push("");
+    L.push("NOTES");
+    var nt=(p.notes||"").trim();
+    L.push("  "+(nt? nt.replace(/\n/g,"\n  ") : "—"));
+    return L.join("\n");
+  }
+  function fallbackCopy(t){
+    try{
+      var ta=document.createElement("textarea"); ta.value=t;
+      ta.style.position="fixed"; ta.style.top="-1000px"; ta.style.opacity="0";
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      var ok=document.execCommand("copy"); document.body.removeChild(ta); return ok;
+    }catch(e){ return false; }
+  }
+  function copyText(t){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      return navigator.clipboard.writeText(t).then(function(){return true;},function(){return fallbackCopy(t);});
+    }
+    return Promise.resolve(fallbackCopy(t));
+  }
+  $("#genSummary").addEventListener("click",function(){
+    var text=buildSummary();
+    $("#summaryText").textContent=text;
+    $("#summaryOut").hidden=false;
+    copyText(text).then(function(ok){
+      $("#copyStatus").textContent = ok ? "Copied to clipboard — ready to paste or send" : "Select the text below to copy";
+    });
+  });
+  $("#copyAgain").addEventListener("click",function(){
+    copyText($("#summaryText").textContent).then(function(ok){
+      $("#copyStatus").textContent = ok ? "Copied again" : "Select the text below to copy";
+    });
+  });
+  if(navigator.share){
+    var sb=$("#shareBtn"); sb.hidden=false;
+    sb.addEventListener("click",function(){
+      navigator.share({title:"Shift summary", text:$("#summaryText").textContent}).catch(function(){});
+    });
+  }
+  $("#storeName").addEventListener("input",function(e){ state.store=e.target.value; save(); });
+  $("#ovDate").addEventListener("input",function(e){ state.date=e.target.value; save(); });
+  document.querySelectorAll("[data-shift-btn]").forEach(function(b){
+    b.addEventListener("click",function(){ setShift(b.getAttribute("data-shift-btn")); });
+  });
+  document.querySelectorAll(".nav button").forEach(function(b){
+    b.addEventListener("click",function(){ setPage(b.getAttribute("data-page")); });
+  });
+
+  function escapeHtml(s){ return String(s||"").replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+  /* ---------- init ---------- */
+  $("#storeName").value = state.store;
+  $("#ovDate").value = state.date;
+  setShift(state.shift||"pm");
+  setPage("overview");
+})();
+</script>
+</body>
+</html>
