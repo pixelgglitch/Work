@@ -332,6 +332,7 @@
   .bk-sum{display:grid; grid-template-columns:repeat(auto-fill,minmax(118px,1fr)); gap:8px; padding:11px 12px}
   .bk-chip{background:var(--surface-2); border:1px solid var(--border); border-radius:9px; padding:7px 9px}
   .bk-chip .l{font-size:9.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .bk-chip .l .note{font-size:9.5px;font-weight:500;text-transform:none;letter-spacing:0;opacity:.7}
   .bk-chip .n{font-family:'Space Mono',monospace;font-weight:700;font-size:14.5px;margin-top:2px}
   .bk-chip .n small{font-size:11px;font-weight:700}
   .bk-chip .pos{color:var(--ok)} .bk-chip .neg{color:#C0392B} .bk-chip .zero{color:var(--muted)}
@@ -920,7 +921,7 @@
       minBaked:b1+b2,
       baked:baked, dBaked:baked-(b1+b2+b3+rea),
       maxBaked:b1+b2+go,
-      actB3:actB3, dB3:actB3-b3,
+      b3:b3, dB3:b3-actB3,
       actRe:actRe, dRe:actRe-rea,
       wo:wo, dWo:wo-(ch+dm)
     };
@@ -1012,9 +1013,9 @@
         '<div class="bk-chip"><div class="l">Volume</div><div class="n">'+c.volume+'</div></div>'+
         '<div class="bk-chip"><div class="l">Sales</div><div class="n">'+c.sales+'</div></div>'+
         '<div class="bk-chip"><div class="l">Min baked</div><div class="n">'+c.minBaked+'</div></div>'+
-        '<div class="bk-chip"><div class="l">Baked</div><div class="n">'+c.baked+' '+sdiff(c.dBaked)+'</div></div>'+
         '<div class="bk-chip"><div class="l">Max baked</div><div class="n">'+c.maxBaked+'</div></div>'+
-        '<div class="bk-chip"><div class="l">Actual bake 3</div><div class="n">'+c.actB3+' '+sdiff(c.dB3)+'</div></div>'+
+        '<div class="bk-chip"><div class="l">Baked <span class="note">(comp vs plan)</span></div><div class="n">'+c.baked+' '+sdiff(c.dBaked)+'</div></div>'+
+        '<div class="bk-chip"><div class="l">Bake 3 <span class="note">(done vs plan)</span></div><div class="n">'+c.b3+' '+sdiff(c.dB3)+'</div></div>'+
         '<div class="bk-chip"><div class="l">Actual reactive</div><div class="n">'+c.actRe+' '+sdiff(c.dRe)+'</div></div>'+
         '<div class="bk-chip"><div class="l">Write offs</div><div class="n">'+c.wo+' '+sdiff(c.dWo)+'</div></div>'+
         '</div>';
