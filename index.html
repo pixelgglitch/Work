@@ -913,16 +913,16 @@
     var b1=num(e.b1),b2=num(e.b2),b3=num(e.b3),go=num(e.goSee),soh=num(e.soh),
         rea=num(e.reactive),baked=num(e.baked),wo=num(e.writeOffs),
         ch=num(e.charity),dm=num(e.damages);
-    var actB3=go-soh, actRe=baked-b1-b2-b3;
+    var actB3=go-soh, actRe=baked-b1-b2-b3, expBaked=b1+b2+b3+rea, expWo=ch+dm;
     return {
       volume:num(e.volume),
       sales:num(e.sales),
       minBaked:b1+b2,
-      baked:baked, dBaked:baked-(b1+b2+b3+rea),
+      expBaked:expBaked, dBaked:expBaked-baked,
       maxBaked:b1+b2+go,
-      actB3:actB3, dB3:actB3-b3,
-      actRe:actRe, dRe:actRe-rea,
-      wo:wo, dWo:wo-(ch+dm)
+      b3:b3, dB3:b3-actB3,
+      reactive:rea, dRe:rea-actRe,
+      expWo:expWo, dWo:expWo-wo
     };
   }
 
@@ -1012,11 +1012,11 @@
         '<div class="bk-chip"><div class="l">Volume</div><div class="n">'+c.volume+'</div></div>'+
         '<div class="bk-chip"><div class="l">Sales</div><div class="n">'+c.sales+'</div></div>'+
         '<div class="bk-chip"><div class="l">Min baked</div><div class="n">'+c.minBaked+'</div></div>'+
-        '<div class="bk-chip"><div class="l">Baked</div><div class="n">'+c.baked+' '+sdiff(c.dBaked)+'</div></div>'+
+        '<div class="bk-chip"><div class="l">Baked</div><div class="n">'+c.expBaked+' '+sdiff(c.dBaked)+'</div></div>'+
         '<div class="bk-chip"><div class="l">Max baked</div><div class="n">'+c.maxBaked+'</div></div>'+
-        '<div class="bk-chip"><div class="l">Actual bake 3</div><div class="n">'+c.actB3+' '+sdiff(c.dB3)+'</div></div>'+
-        '<div class="bk-chip"><div class="l">Actual reactive</div><div class="n">'+c.actRe+' '+sdiff(c.dRe)+'</div></div>'+
-        '<div class="bk-chip"><div class="l">Write offs</div><div class="n">'+c.wo+' '+sdiff(c.dWo)+'</div></div>'+
+        '<div class="bk-chip"><div class="l">Bake 3</div><div class="n">'+c.b3+' '+sdiff(c.dB3)+'</div></div>'+
+        '<div class="bk-chip"><div class="l">Reactive</div><div class="n">'+c.reactive+' '+sdiff(c.dRe)+'</div></div>'+
+        '<div class="bk-chip"><div class="l">Write offs</div><div class="n">'+c.expWo+' '+sdiff(c.dWo)+'</div></div>'+
         '</div>';
     }
     row.innerHTML=head+body;
